@@ -30,7 +30,7 @@ const output = await php.runWithData('some_php_script.php', {
 
 ## Configuring the PHP worker processes
 
-When PHP is used as an Express view engine, renders are sent to PHP processes that are already running. `configureWorkers` changes how those are run, and takes any of three settings:
+When PHP is used as an Express view engine, renders are sent to PHP processes that are already running. `configureWorkers` changes how those are run, and takes any of these settings:
 
 ```js
 const php = require('php')
@@ -45,6 +45,8 @@ php.configureWorkers({
 ```
 
 Calling it stops any workers already running, so the next render starts them again under the new settings.
+
+Templates that declare functions or classes in a file pulled in with `include` or `require`, rather than `include_once` or `require_once`, are rendered in a PHP process of their own instead of a worker, which is slower.
 
 ## Stopping the PHP worker processes
 
