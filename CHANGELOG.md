@@ -1,3 +1,23 @@
+## 2.0.1
+
+- Fixed a crash of the whole Node process when a PHP worker died while larger renders were still being sent to it. Renders queued behind a worker that dies are now sent to another worker instead of failing with it.
+- Fixed templates that declare a function or class failing with "Cannot redeclare" on their second render in a worker. They are now rendered in a PHP process of their own. See CONFIGURATION.md.
+- Fixed files pulled in with `include_once` or `require_once` that set variables doing nothing from the second render in a worker onwards.
+- Fixed templates rendered by a worker running in a function scope rather than the global scope, so `global` could not find variables the template set.
+- Fixed settings a template changes, such as the timezone or `ini_set` values, carrying over to the next render in the same worker.
+- Fixed model trimming sending a template less than it reads when a partial could be found in more than one place. Partials are now found the way PHP finds them.
+- Fixed Express `views` given as a list of folders failing every render.
+- Fixed `run` resolving a relative script path against this module's folder rather than the working directory, which also broke absolute paths.
+- Fixed the synchronous methods failing on output larger than 1 MB.
+- Fixed a template that writes straight to STDOUT or ends its output buffer garbling the reply from its worker.
+- Fixed fatal errors in a worker, such as running out of memory, being reported only as an exit code rather than with PHP's own message.
+- Fixed renders queuing behind a slow render while another worker sat idle. A render now goes to the worker with the least waiting on it.
+- Fixed Express renders blocking Node while PHP runs when the worker pool is switched off.
+- Fixed circular models failing to render through a worker.
+- Fixed `configureWorkers` leaving no workers at all when given a `size` that is not a number.
+- Fixed the TypeScript definitions requiring an argument for `configureWorkers`.
+- Updated dependencies.
+
 ## 2.0.0
 
 - Improved performance considerably in several places.
