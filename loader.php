@@ -1,28 +1,26 @@
 <?php
-// runs one template and exits, for the synchronous methods
-//
-// the request arrives as JSON on stdin and carries the template to run, the model to run it against, and where to look for anything the template includes. worker.php answers a request of the same shape, and differs in staying alive to answer more of them and in rendering each one in a scope of its own; this runs a single template at the top level of the script and stops
+// runs one template, or source code held in a string, and exits. node sends the request as JSON on stdin
 
-// everything this needs to know is read before the model is unpacked, because unpacking it defines whatever names the model happens to carry. a model with a key called `model` used to overwrite the variable this was reading its own settings out of, and took the render down with it
 $phpRunnerRequest = json_decode(stream_get_contents(STDIN));
-$phpRunnerSource = $phpRunnerRequest->source ?? null;
-$phpRunnerTemplate = $phpRunnerRequest->template ?? null;
-$phpRunnerRegister = !empty($phpRunnerRequest->registerGlobalModel);
+if ($phpRunnerRequest === null) throw new Exception('The model could not be decoded as JSON: ' . json_last_error_msg());
+
+// constants, because the model's keys become variables below, and one of those must not be able to replace what is about to run
+define('PHP_RUNNER_SOURCE', $phpRunnerRequest->source ?? null);
+define('PHP_RUNNER_TEMPLATE', $phpRunnerRequest->template ?? null);
 
 set_include_path($phpRunnerRequest->viewsPath);
 
-// the whole model under one name, and then a name per key if the request asked for that. this happens at the top level of the script, so those are globals, and so is anything the template goes on to define
+// the whole model under one name, and then a variable for each of its keys
 $model = $phpRunnerRequest->model;
-
-if ($phpRunnerRegister) {
+if ($phpRunnerRequest->registerGlobalModel) {
   foreach ($phpRunnerRequest->model as $phpRunnerKey => $phpRunnerValue) {
-    $$phpRunnerKey = $phpRunnerValue;
+    if ($phpRunnerKey !== 'this') $$phpRunnerKey = $phpRunnerValue; // php does not allow $this to be assigned
   }
 }
 
-if ($phpRunnerSource !== null) {
-  // the closing tag prefix drops into inline html mode so the source parses like a template file would the newline after it is padding: php swallows one newline following a closing tag, so this absorbs the swallow and leaves leading whitespace in the source intact
-  eval('?>' . "\n" . $phpRunnerSource);
+if (PHP_RUNNER_SOURCE !== null) {
+  // the closing tag makes php read the source the way it reads a file, starting out as html. php skips a newline that follows a closing tag, so one is added for it to skip
+  eval("?>\n" . PHP_RUNNER_SOURCE);
 } else {
-  include $phpRunnerTemplate;
+  require PHP_RUNNER_TEMPLATE;
 }

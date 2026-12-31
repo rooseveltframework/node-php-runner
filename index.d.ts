@@ -1,5 +1,5 @@
 /** A data model to render a template against. Its keys become variables the template can read. */
-export type Model = Record<string, unknown>;
+export type Model = Record<string, any>;
 
 /** How the PHP worker processes are run. */
 export interface WorkerOptions {

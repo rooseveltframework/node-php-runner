@@ -1,4 +1,4 @@
-To use this module, you must have PHP installed and in your PATH.
+To use this module, you must have PHP installed and in your PATH. It is tested with PHP 8.2 through 8.5.
 
 ## Run a PHP script in Node.js
 
@@ -57,6 +57,7 @@ The output will be:
 ## Use with Express
 
 ```js
+const path = require('path')
 const express = require('express')
 const app = express()
 const php = require('php')

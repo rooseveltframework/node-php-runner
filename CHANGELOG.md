@@ -1,3 +1,26 @@
+## 2.0.2
+
+- Added warnings for `configureWorkers` options that are unknown or have the wrong type.
+- Fixed a security issue where a model could run PHP code or another file through keys named `phpRunnerSource` and `phpRunnerTemplate`. It affected `runWithData`, `runCodeWithData`, and Express renders that were not done by a worker.
+- Fixed edits to files pulled in with `include_once` or `require_once` not showing up until the app restarted.
+- Fixed static variables, static properties and constants from such files carrying over to the next render in the same worker. Templates that use them now get a PHP process of their own. See CONFIGURATION.md.
+- Fixed templates failing or showing the wrong content when their `include_once` or `require_once` files declare the same function, class or constant as those of another template.
+- Fixed templates that call `exit` failing in a worker.
+- Fixed templates that read `STDIN`, or start a program that does, hanging their worker.
+- Fixed sessions, `register_shutdown_function`, `putenv`, and output buffer functions such as `ob_get_level` working differently in a worker.
+- Fixed the output of destructors showing up in the next page.
+- Fixed `class_alias`, functions that return by reference, and functions declared inside other functions failing from the second render in a worker onwards.
+- Fixed `mbstring`, `libxml` and `umask` settings, random seeds, `error_get_last()` and `$_SERVER['REQUEST_TIME']` carrying over to the next render in the same worker.
+- Fixed templates rendered in a PHP process of their own ignoring `memoryLimit` and `size`.
+- Fixed Node crashing when PHP cannot be started because too many files are open.
+- Fixed renders that were waiting for a worker being run twice when that worker ended.
+- Fixed renders failing when the model has a key named `this` or text that was cut in the middle of an emoji.
+- Fixed model trimming sending a template less than it reads when several views folders share it.
+- Fixed `runWithData` returning PHP's warning instead of throwing when the script does not exist.
+- Fixed errors not including PHP's own message when PHP has no `php.ini`.
+- Fixed the TypeScript definitions rejecting `php.__express` and models typed with an interface.
+- Updated dependencies.
+
 ## 2.0.1
 
 - Fixed a crash of the whole Node process when a PHP worker died while larger renders were still being sent to it. Renders queued behind a worker that dies are now sent to another worker instead of failing with it.

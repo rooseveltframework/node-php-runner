@@ -1,66 +1,49 @@
+const path = require('node:path')
 const pool = require('./pool')
-const loader = require('./loader')
-const settings = {}
-// whether a model's keys become variables the template can read. stored as what it is rather than as its opposite, so that reading it does not need untangling
-settings.registerGlobalModel = true
+const { LOADER, runSync, stringify } = require('./loader')
 
-// the script is handed to php as it was given, so a relative path means the same thing here that it means to every other method: relative to the working directory. -f stops a name that starts with a dash being read as one of php's own options
+// whether a model's keys become variables the template can read, unless the model sets _REGISTER_GLOBAL_MODEL
+let registerGlobalModel = true
+
 function run (script) {
-  return loader.runSync(['-f', script])
+  return runSync(['-f', script]) // -f stops a name that starts with a dash from being read as an option
 }
 
 function runCode (code) {
-  // php reads the script from stdin when it is given no file argument
-  return loader.runSync([], code)
+  return runSync([], code) // php reads the script from stdin when it is not given a file
 }
 
 function runWithData (template, model) {
-  return runLoader(model, { template })
+  return runSync([LOADER], stringify(request({ template }, model)))
 }
 
 function runCodeWithData (code, model) {
-  return runLoader(model, { source: code })
+  return runSync([LOADER], stringify(request({ source: code }, model)))
 }
 
-function runLoader (model, what) {
-  model = model || {}
-  return loader.runSync([loader.LOADER], loader.request(model, what, registerGlobalModel(model), model?.settings?.views))
-}
-
-// express hands a view engine a callback rather than expecting a return value, so a render can be answered by a php process that is already running instead of by one started for the occasion
-//
-// that is worth a great deal: starting php costs several milliseconds and rendering a template costs a fraction of one, so most of what a render used to cost was not the render. the workers also keep php's opcode cache warm, so a template is compiled once rather than once per render
 function __express (template, model, callback) {
-  if (!model) model = {}
-  const views = model?.settings?.views
-  const register = registerGlobalModel(model)
-  let rendering
-  try {
-    rendering = pool.settings.enabled
-      ? pool.render(template, model, loader.viewsPath(views), register)
-      : loader.runAsync([loader.LOADER], loader.request(model, { template }, register, views))
-  } catch (err) {
-    rendering = Promise.reject(err)
-  }
-  // the callback is called outside the promise, so that an error thrown by the callback itself surfaces as one rather than being caught here and handed back to the same callback a second time
-  rendering.then(
-    markup => process.nextTick(callback, null, markup),
-    err => process.nextTick(callback, err)
-  )
+  // the callback runs on a later tick, so that an error it throws is not caught here
+  pool.render(request({ template }, model), (err, markup) => process.nextTick(callback, err, markup))
 }
 
-// whether the model's keys should become variables the template can read, which the model may decide for itself and otherwise follows the module wide setting
-function registerGlobalModel (model) {
-  if (typeof model._REGISTER_GLOBAL_MODEL !== 'undefined') return !!model._REGISTER_GLOBAL_MODEL
-  return settings.registerGlobalModel
+// what loader.php and worker.php need to know to render something
+function request (what, model) {
+  model ||= {}
+  const views = model.settings?.views // express puts its views folder here, or a list of them
+  return {
+    ...what,
+    model,
+    viewsPath: Array.isArray(views) ? views.join(path.delimiter) : views || './',
+    registerGlobalModel: model._REGISTER_GLOBAL_MODEL === undefined ? registerGlobalModel : !!model._REGISTER_GLOBAL_MODEL
+  }
 }
 
 function disableRegisterGlobalModel () {
-  settings.registerGlobalModel = false
+  registerGlobalModel = false
 }
 
 function enableRegisterGlobalModel () {
-  settings.registerGlobalModel = true
+  registerGlobalModel = true
 }
 
 module.exports.run = run
