@@ -1,7 +1,7 @@
 {
   "name": "php",
   "description": "🐘 Allows you to run PHP code in Node.js in various ways.",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "author": "Roosevelt Framework Team <rooseveltframework@gmail.com>",
   "contributors": [
     {
@@ -42,12 +42,13 @@
   },
   "dependencies": {},
   "devDependencies": {
+    "c8": "12.0.0",
     "express": "5.3.0",
     "standard": "17.1.2"
   },
   "scripts": {
     "lint": "standard",
     "test": "node --test test/*.js",
-    "coverage": "node --test --experimental-test-coverage test/*.js"
+    "coverage": "c8 --reporter=text --reporter=lcov node --test test/*.js"
   }
 }
