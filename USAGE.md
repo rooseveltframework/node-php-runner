@@ -1,4 +1,4 @@
-To use this module, you must have PHP installed and in your PATH. It is tested with PHP 8.2 through 8.5.
+To use this module, you must have PHP installed and in your PATH.
 
 ## Run a PHP script in Node.js
 
